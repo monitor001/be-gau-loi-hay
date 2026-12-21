@@ -1,0 +1,24 @@
+{
+  "appId": "com.begau.loihay",
+  "appName": "Bé Gấu Lời Hay",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#fff8e9",
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#fff8e9",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#fff8e9"
+    }
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

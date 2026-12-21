@@ -1,0 +1,8 @@
+node_modules/
+android/
+www/
+dist-web/
+dist-apk/
+.tmp-audio/
+.DS_Store
+Thumbs.db

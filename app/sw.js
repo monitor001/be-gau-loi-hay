@@ -1,0 +1,64 @@
+// Service worker cho Bé Gấu Lời Hay: cache app shell trước, cache âm thanh MP3 khi phát hoặc khi bấm nút tải offline.
+// Chạy hoàn toàn local: không gọi API ngoài, không thu dữ liệu cá nhân.
+
+const CACHE = 'be-gau-loi-hay-v1';
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './styles.css',
+  './favicon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './src/ui.mjs',
+  './src/game.mjs',
+  './src/curriculum.mjs',
+  './src/audio.mjs',
+  './src/speech.mjs',
+  './src/art.mjs',
+  './src/audio-clips.mjs',
+  './content/approved/xa-hoi-luot.mjs',
+  './content/approved/loi-hay.mjs',
+  './content/approved/cam-xuc.mjs',
+  './content/approved/nha-gon.mjs',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const isAudio = url.pathname.includes('/assets/audio/');
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    try {
+      const response = await fetch(request);
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    } catch {
+      if (isAudio) return new Response('', { status: 404, statusText: 'offline' });
+      const fallback = await cache.match('./index.html');
+      return fallback ?? Response.error();
+    }
+  })());
+});
