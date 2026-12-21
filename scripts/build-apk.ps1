@@ -26,6 +26,9 @@ if (-not (Test-Path (Join-Path $root "android"))) {
 npx cap sync android
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+python scripts/apply-android-icons.py
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 Set-Location "$root\android"
 .\gradlew.bat assembleDebug --no-daemon
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
