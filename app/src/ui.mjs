@@ -18,7 +18,7 @@ import {
 } from './curriculum.mjs';
 
 const PROGRESS_STORAGE_KEY = 'be-gau-loi-hay-progress-v1';
-const OFFLINE_CACHE_NAME = 'be-gau-loi-hay-v1';
+const OFFLINE_CACHE_NAME = 'be-gau-loi-hay-v3';
 const FINISH_PHRASE = 'Bé đã hoàn thành bài này rồi! Hãy cùng người lớn luyện thêm mỗi ngày nhé.';
 
 const $ = (selector) => document.querySelector(selector);

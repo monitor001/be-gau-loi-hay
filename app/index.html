@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" />
   <link rel="stylesheet" href="./styles.css" />
   <title>Bé Gấu Lời Hay — Kỹ năng sống</title>
   <style>
@@ -65,14 +65,8 @@
         </div>
         <p id="offlineCacheStatus" class="offline-status" role="status" aria-live="polite"></p>
       </div>
-      <div class="welcome-illustration" aria-hidden="true">
-        <div class="sun"></div><div class="cloud cloud-one"></div><div class="cloud cloud-two"></div>
-        <div class="house house-back"><i></i></div><div class="house house-front"><i></i></div>
-        <div class="bush bush-one"></div><div class="bush bush-two"></div>
-        <div class="path-ribbon"></div>
-        <div class="bear-figure mom-bear"><span class="bear-ear left"></span><span class="bear-ear right"></span><span class="bear-face">● ●</span><span class="bear-body"></span><span class="bear-leg left"></span><span class="bear-leg right"></span><span class="bear-arm reach-right"></span></div>
-        <div class="bear-figure kid-bear"><span class="bear-ear left"></span><span class="bear-ear right"></span><span class="bear-face">● ●</span><span class="bear-body"></span><span class="bear-leg left"></span><span class="bear-leg right"></span><span class="bear-arm reach-left"></span><span class="school-bag">★</span></div>
-        <div class="flower flower-a">✿</div><div class="flower flower-b">✿</div><div class="sparkle sparkle-a">✦</div><div class="sparkle sparkle-b">✦</div>
+      <div class="welcome-illustration has-cover-image">
+        <img class="welcome-cover-image" src="./assets/art/cover-hero.jpg" alt="Bé Gấu nắm tay mẹ đi học lời hay mỗi ngày" />
       </div>
     </section>
 
@@ -124,10 +118,14 @@
       </div>
 
       <div class="scene-card">
-        <div class="scene-art-wrap">
+        <div class="scene-art-wrap" id="sceneArtWrap">
           <img id="sceneArtImage" class="scene-art-image" alt="" hidden />
           <canvas id="sceneArt" width="960" height="380" role="img" aria-label="Bé Gấu cùng người lớn"></canvas>
           <span class="scene-stamp" id="sceneStamp">BÉ GẤU LỜI HAY</span>
+          <div class="scene-art-overlay" id="sceneArtOverlay" hidden>
+            <span class="scene-context-pill" id="sceneContextPill"></span>
+            <span class="scene-status-pill" id="sceneStatusPill" hidden></span>
+          </div>
         </div>
         <div class="scene-question">
           <span class="question-mark" aria-hidden="true">?</span>

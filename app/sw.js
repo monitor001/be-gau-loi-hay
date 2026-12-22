@@ -1,16 +1,26 @@
 // Service worker cho Bé Gấu Lời Hay: cache app shell trước, cache âm thanh MP3 khi phát hoặc khi bấm nút tải offline.
 // Chạy hoàn toàn local: không gọi API ngoài, không thu dữ liệu cá nhân.
 
-const CACHE = 'be-gau-loi-hay-v1';
+const CACHE = 'be-gau-loi-hay-v3';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './styles.css',
-  './favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './assets/art/cover-hero.jpg',
+  './assets/art/playground-slide.jpg',
+  './assets/art/queue-school.jpg',
+  './assets/art/board-game.jpg',
+  './assets/art/classroom.jpg',
+  './assets/art/supermarket.jpg',
+  './assets/art/emotion-calm.jpg',
+  './assets/art/tidy-toys.jpg',
+  './assets/art/wash-hands.jpg',
+  './assets/art/shoes-door.jpg',
+  './assets/art/home-kitchen.jpg',
   './src/ui.mjs',
   './src/game.mjs',
   './src/curriculum.mjs',

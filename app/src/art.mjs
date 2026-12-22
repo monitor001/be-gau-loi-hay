@@ -4,7 +4,24 @@
  * nhãn ngữ cảnh tiếng Việt rõ nét không tràn khung, lớp khen (correct) và lớp gợi ý dịu (result).
  */
 
-export const RASTER_ART_ENABLED = false;
+export const RASTER_ART_ENABLED = true;
+
+/**
+ * Danh sách ảnh minh họa raster đã có sẵn trên đĩa theo từng chủ đề bối cảnh.
+ * Chỉ liệt kê tệp đã tồn tại để tránh 404 console; các chủ đề chưa có ảnh sẽ fallback mượt sang Canvas.
+ */
+export const SCENE_ART_ASSETS = Object.freeze({
+  'playground-slide': './assets/art/playground-slide.jpg',
+  'queue-school': './assets/art/queue-school.jpg',
+  'board-game': './assets/art/board-game.jpg',
+  classroom: './assets/art/classroom.jpg',
+  supermarket: './assets/art/supermarket.jpg',
+  'emotion-calm': './assets/art/emotion-calm.jpg',
+  'tidy-toys': './assets/art/tidy-toys.jpg',
+  'wash-hands': './assets/art/wash-hands.jpg',
+  'shoes-door': './assets/art/shoes-door.jpg',
+  'home-kitchen': './assets/art/home-kitchen.jpg',
+});
 
 const FONT_UI = '"Nunito", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif';
 
@@ -898,18 +915,80 @@ export function drawSceneArt(
   return theme;
 }
 
-/** Hiển thị minh họa canvas (giữ RASTER_ART_ENABLED = false để tránh 404 console). */
+function updateRasterOverlay(wrapEl, { context = '', correct = false, result = false, visible = false } = {}) {
+  if (!wrapEl) return;
+  wrapEl.classList?.toggle?.('is-correct', Boolean(visible && correct));
+  wrapEl.classList?.toggle?.('is-coaching', Boolean(visible && !correct && result));
+
+  const overlay = wrapEl.querySelector?.('#sceneArtOverlay');
+  if (!overlay) return;
+  overlay.hidden = !visible;
+  if (!visible) return;
+
+  const contextPill = overlay.querySelector?.('#sceneContextPill');
+  if (contextPill) {
+    const raw = (context || 'Tình huống cùng Bé Gấu').trim();
+    contextPill.textContent = raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
+
+  const statusPill = overlay.querySelector?.('#sceneStatusPill');
+  if (statusPill) {
+    if (correct) {
+      statusPill.hidden = false;
+      statusPill.className = 'scene-status-pill is-correct';
+      statusPill.textContent = '★ Hay lắm! Bé Gấu giỏi quá!';
+    } else if (result) {
+      statusPill.hidden = false;
+      statusPill.className = 'scene-status-pill is-coaching';
+      statusPill.textContent = 'Cùng người lớn thử cách khác nhé!';
+    } else {
+      statusPill.hidden = true;
+      statusPill.className = 'scene-status-pill';
+      statusPill.textContent = '';
+    }
+  }
+}
+
+/**
+ * Hiển thị minh họa tình huống: ưu tiên ảnh minh họa raster trong SCENE_ART_ASSETS,
+ * tự động fallback sang Canvas khi chủ đề chưa có ảnh hoặc khi tải ảnh lỗi (không gây 404).
+ */
 export function showSituationArt(imgEl, canvasEl, situationId, ariaLabel, opts = {}) {
   if (!imgEl || !canvasEl) return Promise.resolve(false);
-  imgEl.hidden = true;
-  canvasEl.hidden = false;
-  imgEl.alt = ariaLabel || '';
-  imgEl.removeAttribute('src');
-  canvasEl.setAttribute('aria-label', ariaLabel || 'Minh họa tình huống cùng Bé Gấu');
+  const label = ariaLabel || 'Minh họa tình huống cùng Bé Gấu';
+  const wrapEl = imgEl.parentElement || canvasEl.parentElement || null;
+  const theme = pickSceneTheme(opts);
+  const assetSrc = RASTER_ART_ENABLED ? SCENE_ART_ASSETS[theme] : null;
+
+  canvasEl.setAttribute('aria-label', label);
   drawSceneArt(canvasEl, opts);
 
-  if (!RASTER_ART_ENABLED || !situationId) {
+  if (!assetSrc || !situationId) {
+    imgEl.hidden = true;
+    canvasEl.hidden = false;
+    imgEl.alt = label;
+    imgEl.removeAttribute('src');
+    updateRasterOverlay(wrapEl, { visible: false });
     return Promise.resolve(false);
   }
-  return Promise.resolve(false);
+
+  imgEl.alt = label;
+  imgEl.hidden = false;
+  canvasEl.hidden = true;
+  imgEl.onerror = () => {
+    imgEl.hidden = true;
+    canvasEl.hidden = false;
+    updateRasterOverlay(wrapEl, { visible: false });
+  };
+  if (imgEl.getAttribute?.('src') !== assetSrc) {
+    imgEl.src = assetSrc;
+    imgEl.setAttribute?.('src', assetSrc);
+  }
+  updateRasterOverlay(wrapEl, {
+    context: opts.context,
+    correct: Boolean(opts.correct),
+    result: Boolean(opts.result),
+    visible: true,
+  });
+  return Promise.resolve(true);
 }

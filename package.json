@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "test": "node app/tests/smoke-content.mjs && node --test app/tests/game.test.mjs app/tests/curriculum.test.mjs app/tests/speech.test.mjs app/tests/audio.test.mjs app/tests/art.test.mjs",
+    "art:generate": "python scripts/generate_art_gemini.py",
     "build:web": "node scripts/copy-www.mjs",
     "build:pwa": "node scripts/build-web-publish.mjs",
     "deploy:web": "powershell -ExecutionPolicy Bypass -File scripts/deploy-gh-pages.ps1",

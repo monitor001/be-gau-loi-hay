@@ -4,5 +4,6 @@ www/
 dist-web/
 dist-apk/
 .tmp-audio/
+.env
 .DS_Store
 Thumbs.db
