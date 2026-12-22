@@ -1,7 +1,7 @@
 # Giáo dục kỹ năng trẻ nhỏ — thử nghiệm phụ
 
 **Sản phẩm:** *Bé Gấu Lời Hay* — `app/` · port **5178**  
-**Trạng thái:** prototype MVP đã chạy (canvas art, Web Speech); **chưa** chuyên gia duyệt, chưa thử trẻ.  
+**Trạng thái:** MVP đã chạy offline (ảnh minh họa + Canvas fallback, giọng đọc VieNeu-TTS MP3 offline + Capacitor TTS fallback); **chưa** chuyên gia duyệt, chưa thử trẻ.  
 **Không** thay hướng active `traffic-count-analyzer`.  
 **Sibling an toàn:** *Bé Gấu An Toàn* (5177) — tách series.
 
@@ -23,7 +23,7 @@ node --test tests/*.mjs
 | `cam-xuc` | 4 | Gọi tên cảm xúc, hít thở, nói thay ném, chờ NL |
 | `nha-gon` | 3 | Cất đồ, rửa tay, dép cửa |
 
-**15 bài / 75 tình huống.** Tiền / Piper / PNG art chân thực = phase sau.
+**15 bài / 75 tình huống.** Giọng đọc VieNeu-TTS offline (528 clip MP3) + minh họa raster/Canvas.
 
 ## Nghiên cứu
 

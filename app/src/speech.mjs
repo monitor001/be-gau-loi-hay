@@ -1,7 +1,6 @@
 // Đọc tiếng Việt cho tình huống, đáp án và phản hồi.
-// Ưu tiên 1: file MP3 tiếng Việt có sẵn (Piper TTS, offline) theo clipKey.
+// Ưu tiên 1: file MP3 tiếng Việt có sẵn (VieNeu-TTS, offline) theo clipKey.
 // Ưu tiên 2: Capacitor TextToSpeech (APK Android, vi-VN, rate 0.95, pitch 1.05).
-// Ưu tiên 3: Web Speech API của trình duyệt (vi-VN, rate 0.95, pitch 1.05).
 
 import { AUDIO_CLIPS } from './audio-clips.mjs';
 
@@ -9,70 +8,46 @@ export const SPEECH_LANG = 'vi-VN';
 export const SPEECH_RATE = 0.95;
 export const SPEECH_PITCH = 1.05;
 
-function browserSynth() {
-  return typeof window === 'undefined' ? null : (window.speechSynthesis ?? null);
-}
-
 function browserCapacitorTts() {
   return typeof window === 'undefined' ? null : (window.Capacitor?.Plugins?.TextToSpeech ?? null);
 }
 
-function createClipElement(src) {
-  const element = new Audio(src);
-  element.preload = 'auto';
-  return element;
-}
+let sharedAudio = null;
 
-export function pickVietnameseVoice(voices = []) {
-  if (!voices.length) return null;
-  const exact = voices.find((voice) => (voice.lang || '').toLowerCase() === 'vi-vn');
-  if (exact) return exact;
-  const vietnamese = voices.find((voice) => (voice.lang || '').toLowerCase().startsWith('vi'));
-  if (vietnamese) return vietnamese;
-  return voices.find((voice) => /vietnam|việt|viet/i.test(voice.name || '')) ?? null;
+function createClipElement(src) {
+  if (!sharedAudio) {
+    sharedAudio = new Audio();
+    sharedAudio.preload = 'auto';
+  }
+  sharedAudio.src = src;
+  return sharedAudio;
 }
 
 export function createSpeechController({
-  synth = browserSynth,
   capacitorTts = browserCapacitorTts,
   clips = AUDIO_CLIPS,
   playClip = createClipElement,
   muted = () => false,
 } = {}) {
-  let voice = null;
-  let voicesReady = false;
   let currentClip = null;
+  let currentCleanup = null;
   let queuedStart = null;
   let queuedPrevious = null;
-  let speakSeq = 0;
-
-  function resolveSynth() {
-    return typeof synth === 'function' ? synth() : synth;
-  }
+  let cancelSeq = 0;
 
   function resolveCapacitorTts() {
     return typeof capacitorTts === 'function' ? capacitorTts() : capacitorTts;
   }
 
-  function resolveVoice() {
-    const instance = resolveSynth();
-    if (!instance) return null;
-    const list = instance.getVoices?.() ?? [];
-    if (!voice || !voicesReady) {
-      voice = pickVietnameseVoice(list);
-      if (list.length) voicesReady = true;
+  function clearCurrentListeners() {
+    if (currentClip && currentCleanup) {
+      try {
+        currentClip.removeEventListener?.('ended', currentCleanup);
+        currentClip.removeEventListener?.('error', currentCleanup);
+      } catch { /* bỏ qua */ }
     }
-    return voice;
+    currentCleanup = null;
   }
-
-  try {
-    const instance = resolveSynth();
-    instance?.addEventListener?.('voiceschanged', () => {
-      voice = null;
-      voicesReady = false;
-      resolveVoice();
-    });
-  } catch { /* bỏ qua */ }
 
   function clearQueuedClip() {
     if (queuedPrevious && queuedStart) {
@@ -87,6 +62,7 @@ export function createSpeechController({
 
   function stopClip() {
     clearQueuedClip();
+    clearCurrentListeners();
     if (!currentClip) return;
     try {
       currentClip.pause?.();
@@ -95,76 +71,94 @@ export function createSpeechController({
     currentClip = null;
   }
 
-  function stopNativeAndWebSpeech() {
+  function stopCapacitorTts() {
     try {
       const cap = resolveCapacitorTts();
       if (cap && typeof cap.stop === 'function') {
         Promise.resolve(cap.stop()).catch(() => {});
       }
     } catch { /* bỏ qua */ }
-    try {
-      const instance = resolveSynth();
-      instance?.cancel?.();
-    } catch { /* bỏ qua */ }
   }
 
-  function speakFallback(text, { queue = false } = {}) {
-    if (muted()) return false;
+  function speakCapacitorFallback(text, { queue = false } = {}) {
+    if (muted()) return null;
     const cap = resolveCapacitorTts();
-    if (cap && typeof cap.speak === 'function') {
-      try {
-        if (!queue && typeof cap.stop === 'function') {
-          Promise.resolve(cap.stop()).catch(() => {});
-        }
-        Promise.resolve(
-          cap.speak({
-            text: String(text),
-            lang: SPEECH_LANG,
-            rate: SPEECH_RATE,
-            pitch: SPEECH_PITCH,
-            volume: 1.0,
-            category: 'ambient',
-          }),
-        ).catch(() => {});
-        return 'capacitor';
-      } catch { /* fallback tiếp xuống Web Speech */ }
+    if (!cap || typeof cap.speak !== 'function') return null;
+    try {
+      if (!queue && typeof cap.stop === 'function') {
+        Promise.resolve(cap.stop()).catch(() => {});
+      }
+      const promise = Promise.resolve(
+        cap.speak({
+          text: String(text),
+          lang: SPEECH_LANG,
+          rate: SPEECH_RATE,
+          pitch: SPEECH_PITCH,
+          volume: 1.0,
+          category: 'ambient',
+        }),
+      ).catch(() => {});
+      return { mode: 'capacitor', promise };
+    } catch {
+      return null;
     }
-
-    const instance = resolveSynth();
-    if (!instance || typeof instance.speak !== 'function') return false;
-    if (!queue) instance.cancel?.();
-    const Utter = globalThis.SpeechSynthesisUtterance ?? Object;
-    const utter = new Utter(String(text));
-    utter.text = String(text);
-    utter.lang = SPEECH_LANG;
-    const picked = resolveVoice();
-    if (picked) {
-      try { utter.voice = picked; } catch { /* giữ giọng mặc định */ }
-    }
-    utter.rate = SPEECH_RATE;
-    utter.pitch = SPEECH_PITCH;
-    instance.speak(utter);
-    return 'voice';
   }
 
   function playFile(src, text, queue) {
-    const seq = ++speakSeq;
+    const seq = queue ? cancelSeq : ++cancelSeq;
     const startNow = () => {
       clearQueuedClip();
-      if (muted() || seq !== speakSeq) return;
+      clearCurrentListeners();
+      if (muted() || seq !== cancelSeq) return;
       try {
         const element = playClip(src);
         currentClip = element;
+        const onFinish = () => {
+          if (currentClip === element) {
+            clearCurrentListeners();
+            currentClip = null;
+          }
+        };
+        currentCleanup = onFinish;
+        element?.addEventListener?.('ended', onFinish, { once: true });
+        element?.addEventListener?.('error', onFinish, { once: true });
+
+        const handlePlayFailure = () => {
+          const nextQueued = queuedPrevious === element ? queuedStart : null;
+          if (currentClip === element) {
+            clearCurrentListeners();
+            currentClip = null;
+          }
+          clearQueuedClip();
+          if (muted() || seq !== cancelSeq) return;
+          const fallback = speakCapacitorFallback(text, { queue: false });
+          if (fallback && nextQueued) {
+            fallback.promise.finally(() => {
+              if (!muted() && seq === cancelSeq) nextQueued();
+            });
+          } else if (nextQueued) {
+            nextQueued();
+          }
+        };
+
         const result = element?.play?.();
         if (result && typeof result.catch === 'function') {
-          result.catch(() => {
-            if (currentClip === element) currentClip = null;
-            if (!muted() && seq === speakSeq) speakFallback(text, { queue: false });
-          });
+          result.catch(handlePlayFailure);
         }
       } catch {
+        const nextQueued = queuedStart;
+        clearCurrentListeners();
+        clearQueuedClip();
         currentClip = null;
-        if (!muted() && seq === speakSeq) speakFallback(text, { queue: false });
+        if (muted() || seq !== cancelSeq) return;
+        const fallback = speakCapacitorFallback(text, { queue: false });
+        if (fallback && nextQueued) {
+          fallback.promise.finally(() => {
+            if (!muted() && seq === cancelSeq) nextQueued();
+          });
+        } else if (nextQueued) {
+          nextQueued();
+        }
       }
     };
 
@@ -178,7 +172,7 @@ export function createSpeechController({
     }
 
     stopClip();
-    stopNativeAndWebSpeech();
+    stopCapacitorTts();
     startNow();
     return 'clip';
   }
@@ -188,22 +182,25 @@ export function createSpeechController({
     if (muted()) return false;
     const src = clipKey && clips ? clips[clipKey] : null;
     if (src) return playFile(src, text, queue);
-    if (!queue) stopClip();
-    return speakFallback(text, { queue });
+    if (!queue) {
+      cancelSeq += 1;
+      stopClip();
+    }
+    const fallback = speakCapacitorFallback(text, { queue });
+    return fallback ? fallback.mode : false;
   }
 
   return {
     speak,
     cancel() {
-      speakSeq += 1;
+      cancelSeq += 1;
       stopClip();
-      stopNativeAndWebSpeech();
+      stopCapacitorTts();
     },
     isAvailable() {
       const cap = resolveCapacitorTts();
       if (cap && typeof cap.speak === 'function') return true;
-      const instance = resolveSynth();
-      return Boolean(instance && typeof instance.speak === 'function');
+      return Boolean(clips && Object.keys(clips).length > 0);
     },
     hasClip: (clipKey) => Boolean(clipKey && clips && clips[clipKey]),
   };

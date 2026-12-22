@@ -9,7 +9,6 @@ import {
   SPEECH_LANG,
   SPEECH_RATE,
   SPEECH_PITCH,
-  pickVietnameseVoice,
   createSpeechController,
 } from '../src/speech.mjs';
 
@@ -23,6 +22,9 @@ function makeMockAudio(src, { failPlay = false } = {}) {
     paused: false,
     ended: false,
     currentTime: 0,
+    listenerCount(type) {
+      return listeners.get(type)?.size ?? 0;
+    },
     play() {
       if (failPlay) return Promise.reject(new Error('play blocked'));
       return Promise.resolve();
@@ -31,14 +33,20 @@ function makeMockAudio(src, { failPlay = false } = {}) {
       this.paused = true;
     },
     addEventListener(type, fn) {
-      listeners.set(type, fn);
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
     },
     removeEventListener(type, fn) {
-      if (listeners.get(type) === fn) listeners.delete(type);
+      listeners.get(type)?.delete(fn);
     },
     triggerEnded() {
       this.ended = true;
-      listeners.get('ended')?.();
+      const set = listeners.get('ended');
+      if (!set) return;
+      for (const fn of [...set]) {
+        set.delete(fn);
+        fn();
+      }
     },
   };
 }
@@ -72,7 +80,7 @@ test('100% audio clip coverage for all 75 situations + verdict + finish, all MP3
   }
 });
 
-test('priority 1: MP3 clip playback, queue chaining, and clean cancel without overlap', () => {
+test('priority 1: MP3 clip playback, queue chaining, listener cleanup, and clean cancel without overlap', () => {
   const played = [];
   const speech = createSpeechController({
     clips: { a: './assets/audio/a.mp3', b: './assets/audio/b.mp3' },
@@ -82,7 +90,6 @@ test('priority 1: MP3 clip playback, queue chaining, and clean cancel without ov
       return mock;
     },
     capacitorTts: () => null,
-    synth: () => null,
   });
 
   assert.equal(speech.hasClip('a'), true);
@@ -97,23 +104,77 @@ test('priority 1: MP3 clip playback, queue chaining, and clean cancel without ov
   played[0].triggerEnded();
   assert.equal(played.length, 2);
   assert.equal(played[1].src, './assets/audio/b.mp3');
+  assert.equal(played[0].listenerCount('ended'), 0);
+  assert.equal(played[0].listenerCount('error'), 0);
 
-  // cancel stops active clip cleanly
+  // cancel stops active clip and removes listeners cleanly
   speech.cancel();
   assert.equal(played[1].paused, true);
+  assert.equal(played[1].listenerCount('ended'), 0);
+  assert.equal(played[1].listenerCount('error'), 0);
 });
 
-test('priority 2: Capacitor TextToSpeech fallback when no clip matches', () => {
+test('queued clip still triggers when first clip play() rejects without ended/error event', async () => {
+  const played = [];
+  const speech = createSpeechController({
+    clips: { a: './assets/audio/a.mp3', b: './assets/audio/b.mp3' },
+    playClip: (src) => {
+      const mock = makeMockAudio(src, { failPlay: src.endsWith('a.mp3') });
+      played.push(mock);
+      return mock;
+    },
+    capacitorTts: () => null,
+  });
+
+  assert.equal(speech.speak('Kết luận', { clipKey: 'a' }), 'clip');
+  assert.equal(speech.speak('Phản hồi', { clipKey: 'b', queue: true }), 'clip');
+  assert.equal(played.length, 1);
+
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(played.length, 2);
+  assert.equal(played[1].src, './assets/audio/b.mp3');
+  assert.equal(played[0].listenerCount('ended'), 0);
+  assert.equal(played[0].listenerCount('error'), 0);
+});
+
+test('rejected first clip falls back to Capacitor TTS before starting queued clip', async () => {
+  const played = [];
+  const capCalls = [];
+  const speech = createSpeechController({
+    clips: { a: './assets/audio/a.mp3', b: './assets/audio/b.mp3' },
+    playClip: (src) => {
+      const mock = makeMockAudio(src, { failPlay: src.endsWith('a.mp3') });
+      played.push(mock);
+      return mock;
+    },
+    capacitorTts: () => ({
+      speak(opts) { capCalls.push(opts); return Promise.resolve(); },
+      stop() { return Promise.resolve(); },
+    }),
+  });
+
+  speech.speak('Kết luận', { clipKey: 'a' });
+  speech.speak('Phản hồi', { clipKey: 'b', queue: true });
+
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(capCalls.length, 1);
+  assert.equal(capCalls[0].text, 'Kết luận');
+  assert.equal(played.length, 2);
+  assert.equal(played[1].src, './assets/audio/b.mp3');
+});
+
+test('priority 2: Capacitor TextToSpeech fallback when no clip matches & mute blocks speech', () => {
   const calls = [];
   let stopped = 0;
+  let isMuted = false;
   const mockCap = {
     speak(opts) { calls.push(opts); return Promise.resolve(); },
     stop() { stopped += 1; return Promise.resolve(); },
   };
   const speech = createSpeechController({
-    clips: {},
+    clips: { hello: './assets/audio/hello.mp3' },
     capacitorTts: () => mockCap,
-    synth: () => null,
+    muted: () => isMuted,
   });
 
   assert.equal(speech.isAvailable(), true);
@@ -123,40 +184,10 @@ test('priority 2: Capacitor TextToSpeech fallback when no clip matches', () => {
   assert.equal(calls[0].rate, SPEECH_RATE);
   assert.equal(calls[0].pitch, SPEECH_PITCH);
 
-  speech.cancel();
-  assert.ok(stopped >= 1);
-});
-
-test('priority 3: Web Speech fallback & mute toggle blocks all speech', () => {
-  const spoken = [];
-  let cancelled = 0;
-  let isMuted = false;
-  const mockSynth = {
-    getVoices: () => [
-      { lang: 'en-US', name: 'English' },
-      { lang: 'vi-VN', name: 'Vietnamese' },
-    ],
-    speak(u) { spoken.push(u); },
-    cancel() { cancelled += 1; },
-  };
-  const speech = createSpeechController({
-    clips: { hello: './assets/audio/hello.mp3' },
-    capacitorTts: () => null,
-    synth: () => mockSynth,
-    muted: () => isMuted,
-  });
-
-  assert.equal(pickVietnameseVoice(mockSynth.getVoices()).lang, 'vi-VN');
-  assert.equal(speech.speak('Xin chào'), 'voice');
-  assert.equal(spoken.length, 1);
-  assert.equal(spoken[0].lang, 'vi-VN');
-  assert.equal(spoken[0].rate, 0.95);
-  assert.equal(spoken[0].pitch, 1.05);
-
   isMuted = true;
   assert.equal(speech.speak('Không đọc khi tắt tiếng', { clipKey: 'hello' }), false);
-  assert.equal(spoken.length, 1);
+  assert.equal(calls.length, 1);
 
   speech.cancel();
-  assert.ok(cancelled >= 1);
+  assert.ok(stopped >= 1);
 });

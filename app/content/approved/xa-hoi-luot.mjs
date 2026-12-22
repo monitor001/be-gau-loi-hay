@@ -114,7 +114,7 @@ export const LESSONS = [
     teacherPrompt:
       'Cô hát một câu ngắn “Một hàng thôi nào”. Bé Gấu và ba mẹ tập đi theo hàng trong nhà: ai đứng trước thì đi trước, không chen.',
     parentNote:
-      '5–10 phút: sau bữa ăn, cả nhà xếp hàng rửa tay hoặc mang bát — con đứng sau ba mẹ. Cùng làm dịu: nếu con sốt ruột nhảy nhót, ba mẹ đứng yên làm mẫu và nói “mình đi cùng hàng nhé”. App bổ trợ luyện tập cùng gia đình, không thu thập thông tin riêng.',
+      '5–10 phút: sau bữa ăn, cả nhà xếp hàng rửa tay hoặc mang bát — con đứng sau ba mẹ. Cùng làm dịu: nếu con sốt ruột nhảy nhót, ba mẹ đứng yên làm mẫu và nói “mình đi cùng hàng nhé”. Trò chơi bổ trợ luyện tập cùng gia đình, không thu thập thông tin riêng.',
     situations: [
       {
         id: 'kn-luot-l2-s1',
@@ -136,9 +136,9 @@ export const LESSONS = [
       },
       {
         id: 'kn-luot-l2-s2',
-        context: 'Xếp hàng vào lớp sau giữa trưa',
+        context: 'Xếp hàng vào lớp sau giờ ngủ trưa',
         prompt:
-          'Sau giữa trưa, cả lớp xếp hàng vào lớp. Bé Gấu muốn đứng cạnh bạn thân ở đầu hàng. Cô đang dẫn hàng. Bé Gấu làm gì?',
+          'Sau giờ ngủ trưa, cả lớp xếp hàng vào lớp. Bé Gấu muốn đứng cạnh bạn thân ở đầu hàng. Cô đang dẫn hàng. Bé Gấu làm gì?',
         safeText: 'Đứng đúng số thứ tự cô gọi tên; vẫy tay chào bạn từ xa.',
         safeFeedback: 'Hay lắm! Xếp theo cô giúp cả lớp vào lớp gọn.',
         unsafeChoices: [
@@ -217,7 +217,7 @@ export const LESSONS = [
     teacherPrompt:
       'Cô và Bé Gấu chơi một trò chơi đơn giản như lắc xúc xắc hoặc rút thăm. Cô nói rõ luật một lần và khen khi Bé Gấu chơi đúng dù thua.',
     parentNote:
-      '5–10 phút: chơi cùng con một trò chơi bàn như oẳn tù tì hay rút thăm ai dọn. Khi thua thì hít thở chậm cùng con: “Mình chơi tiếp ván sau nhé.” App bổ trợ luyện tập cùng gia đình, không thu thập thông tin cá nhân.',
+      '5–10 phút: chơi cùng con một trò chơi bàn như oẳn tù tì hay rút thăm ai dọn. Khi thua thì hít thở chậm cùng con: “Mình chơi tiếp ván sau nhé.” Trò chơi bổ trợ luyện tập cùng gia đình, không thu thập thông tin cá nhân.',
     situations: [
       {
         id: 'kn-luot-l3-s1',
@@ -320,13 +320,13 @@ export const LESSONS = [
     teacherPrompt:
       'Dạy câu: “Mình oẳn tù tì nhé!” hoặc “Cô bốc thăm giúp.” Cô làm mẫu một lần; khen khi Bé Gấu chấp nhận kết quả.',
     parentNote:
-      '5–10 phút: hai anh em hoặc ba mẹ và con chọn ai dọn bàn bằng oẳn tù tì ba lần. Nếu thua, ba mẹ ôm vai, thở chậm cùng con. App bổ trợ luyện tập cùng gia đình, không thu thập thông tin riêng.',
+      '5–10 phút: hai anh em hoặc ba mẹ và con chọn ai dọn bàn bằng oẳn tù tì ba lần. Nếu thua, ba mẹ ôm vai, thở chậm cùng con. Trò chơi bổ trợ luyện tập cùng gia đình, không thu thập thông tin riêng.',
     situations: [
       {
         id: 'kn-luot-l4-s1',
         context: 'Một xe đạp, hai bạn',
         prompt:
-          'Bé Gấu và bạn cùng muốn đi xe đạp một chiếc. Hai bạn cãi “mình trước”. Cô đang ở sân chơi. Bé Gấu làm gì?',
+          'Bé Gấu và bạn cùng muốn đi chung một chiếc xe đạp. Hai bạn cãi “mình trước”. Cô đang ở sân chơi. Bé Gấu làm gì?',
         safeText: 'Đề nghị: “Mình oẳn tù tì nhé!” hoặc nhờ cô bốc thăm ai trước.',
         safeFeedback: 'Hay quá! Oẳn tù tì hoặc thăm — không cần cãi lâu.',
         unsafeChoices: [

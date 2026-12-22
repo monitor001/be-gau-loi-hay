@@ -38,16 +38,16 @@ export const LESSONS = [
         context: 'Cô giúp cài áo',
         prompt:
           'Sau giờ chơi ngoài, nút áo Bé Gấu tuột. Cô giáo cài giúp. Bé Gấu làm gì?',
-        safeText: 'Nhìn cô, nói: “Em cảm ơn cô!”',
+        safeText: 'Nhìn cô, nói: “Con cảm ơn cô!”',
         safeFeedback: 'Giỏi! Bé Gấu cảm ơn cô bằng lời hay.',
         unsafeChoices: [
           {
             text: 'Chạy đi ngay, không nói.',
-            feedback: 'Cô vừa giúp em. Dừng một chút, cảm ơn cô nhé.',
+            feedback: 'Cô vừa giúp con. Dừng một chút, cảm ơn cô nhé.',
           },
           {
             text: 'Gật đầu thôi, không mở miệng.',
-            feedback: 'Cô thích nghe lời cảm ơn. Em thử nói to một chút.',
+            feedback: 'Cô thích nghe lời cảm ơn. Con thử nói to một chút.',
           },
         ],
       },
@@ -116,7 +116,7 @@ export const LESSONS = [
     objective:
       'Xin phép người lớn trước khi lấy đồ của người khác hoặc đồ trên cao; chờ đồng ý rồi mới lấy.',
     teacherPrompt:
-      'Đặt đồ chơi “của cô” trên kệ. Luyện câu: “Em xin phép lấy … được không ạ?” Chỉ khen khi con chờ cô gật.',
+      'Đặt đồ chơi “của cô” trên kệ. Luyện câu: “Con xin phép lấy … được không ạ?” Chỉ khen khi con chờ cô gật.',
     parentNote:
       'Ở nhà, gắn nhãn “của ba mẹ” cho một vài đồ. Con xin phép là được — không cần nói dài.',
     situations: [
@@ -179,7 +179,7 @@ export const LESSONS = [
         context: 'Mở tủ đồ chơi lớp',
         prompt:
           'Giờ góc chơi, tủ đồ chơi đang đóng. Bé Gấu muốn lấy xe đồ chơi. Cô giáo đang dọn góc. Bé Gấu làm gì?',
-        safeText: 'Giơ tay, hỏi: “Em xin phép lấy xe được không ạ?”',
+        safeText: 'Giơ tay, hỏi: “Con xin phép lấy xe được không ạ?”',
         safeFeedback: 'Giỏi! Bé Gấu xin phép cô trước khi lấy đồ lớp.',
         unsafeChoices: [
           {
@@ -326,7 +326,7 @@ export const LESSONS = [
     objective:
       'Khi không chắc hoặc gặp việc khó, gọi người lớn và nói rõ “con cần giúp”; không tự làm nguy hiểm.',
     teacherPrompt:
-      'Treo tranh “tay giơ — cô tới”. Luyện câu: “Cô ơi, em cần giúp ạ!” Khen khi con gọi, không trách vì nhờ.',
+      'Treo tranh “tay giơ — cô tới”. Luyện câu: “Cô ơi, con cần giúp ạ!” Khen khi con gọi, không trách vì nhờ.',
     parentNote:
       'Con nhờ giúp là tốt. Trả lời nhanh, chỉ việc nhỏ con làm được; không nói “sao con không tự làm”.',
     situations: [
@@ -371,7 +371,7 @@ export const LESSONS = [
         context: 'Bạn bị ngã đau',
         prompt:
           'Bạn bị ngã, đầu gối hơi trầy xước. Bé Gấu không biết làm sao. Cô giáo ở gần đó. Bé Gấu làm gì?',
-        safeText: 'Chạy tới cô, nói: “Cô ơi, bạn bị đau, em cần giúp ạ!”',
+        safeText: 'Chạy tới cô, nói: “Cô ơi, bạn bị đau, con cần giúp ạ!”',
         safeFeedback: 'Giỏi! Bé Gấu gọi cô — cô sẽ chăm bạn.',
         unsafeChoices: [
           {
@@ -389,7 +389,7 @@ export const LESSONS = [
         context: 'Chưa biết luật chơi',
         prompt:
           'Cả lớp chơi trò “chuyền bóng”. Bé Gấu không hiểu luật. Bạn đang chơi. Cô giáo đứng cạnh. Bé Gấu làm gì?',
-        safeText: 'Giơ tay, hỏi cô: “Em chưa hiểu, cô giúp em được không ạ?”',
+        safeText: 'Giơ tay, hỏi cô: “Con chưa hiểu, cô giúp con được không ạ?”',
         safeFeedback: 'Đúng rồi! Hỏi cô giúp con chơi công bằng và vui hơn.',
         unsafeChoices: [
           {
@@ -398,7 +398,7 @@ export const LESSONS = [
           },
           {
             text: 'Ngồi im, không chơi, không hỏi.',
-            feedback: 'Hỏi cô một câu — cô rất vui giúp em.',
+            feedback: 'Hỏi cô một câu — cô rất vui giúp con.',
           },
         ],
       },

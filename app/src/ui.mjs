@@ -18,7 +18,7 @@ import {
 } from './curriculum.mjs';
 
 const PROGRESS_STORAGE_KEY = 'be-gau-loi-hay-progress-v1';
-const OFFLINE_CACHE_NAME = 'be-gau-loi-hay-v3';
+const OFFLINE_CACHE_NAME = 'be-gau-loi-hay-v4';
 const FINISH_PHRASE = 'Bé đã hoàn thành bài này rồi! Hãy cùng người lớn luyện thêm mỗi ngày nhé.';
 
 const $ = (selector) => document.querySelector(selector);
@@ -70,6 +70,7 @@ let queueNextCue = false;
 let pendingChoice = null;
 let resetConfirmPending = false;
 let resetConfirmTimer = null;
+let speechDelayTimer = null;
 
 const audio = createAudioController();
 const speech = createSpeechController({ muted: () => audio.isMuted() });
@@ -83,7 +84,25 @@ function say(text, options) {
 }
 
 function stopSpeaking() {
+  if (speechDelayTimer) {
+    clearTimeout(speechDelayTimer);
+    speechDelayTimer = null;
+  }
+  try { audio.cancel?.(); } catch { /* bỏ qua */ }
   try { speech.cancel(); } catch { /* bỏ qua */ }
+}
+
+function playCueThen(kind, fn, delayMs = 150) {
+  if (speechDelayTimer) {
+    clearTimeout(speechDelayTimer);
+    speechDelayTimer = null;
+  }
+  playCue(kind);
+  if (audio.isMuted()) return;
+  speechDelayTimer = setTimeout(() => {
+    speechDelayTimer = null;
+    if (!audio.isMuted()) fn();
+  }, delayMs);
 }
 
 function setScreen(screen) {
@@ -334,8 +353,8 @@ function completeLessonFlow() {
   $('#finishSafetyNote').textContent = 'Ngoài đời, bé luôn cần người lớn đồng hành. Luyện thêm 5–10 phút theo gợi ý phụ huynh nhé.';
   $('#finishStars').textContent = Array(game.scenes.length).fill('★').join(' ');
   lastCueKey = null;
-  playCue('finish');
-  say(FINISH_PHRASE, { clipKey: 'lesson-finish' });
+  stopSpeaking();
+  playCueThen('finish', () => say(FINISH_PHRASE, { clipKey: 'lesson-finish' }), 300);
   setScreen('finish');
   $('#finishTitle').focus?.();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -344,17 +363,17 @@ function completeLessonFlow() {
 function speakSituation(scene, { queue = false } = {}) {
   if (!scene) return;
   const context = scene.context || scene.hazard ? `Tình huống: ${scene.context || scene.hazard}. ` : '';
-  const prompt = (scene.prompt ?? '').replace(/[.\s]+$/, '');
+  const rawPrompt = (scene.prompt ?? '').trim();
+  const prompt = /[.!?…]$/.test(rawPrompt) ? rawPrompt : `${rawPrompt}.`;
   if (!queue) stopSpeaking();
-  say(`${context}${prompt}.`, { clipKey: scene.id, queue });
+  say(`${context}${prompt}`, { clipKey: scene.id, queue });
 }
 
 function speakChoiceText(scene, choice) {
   if (!choice) return;
-  playCue('start');
   stopSpeaking();
   const clipKey = scene ? `${scene.id}__ans-${choice.id}` : null;
-  say(choice.text.replace(/[.\s]+$/, ''), { clipKey });
+  playCueThen('start', () => say(choice.text.replace(/[.\s]+$/, ''), { clipKey }), 140);
 }
 
 function onPickChoice(choice) {
@@ -381,11 +400,14 @@ function onConfirmChoice() {
   pendingChoice = null;
   const wasSafe = choice.safe;
   game = chooseOption(game, choice.id);
-  playCue(wasSafe ? 'correct' : 'wrong');
   stopSpeaking();
-  say(VERDICT[game.verdict], { clipKey: `verdict-${game.verdict}` });
   const fbKey = lastScene ? `${lastScene.id}__fb-${choice.id}` : null;
-  say(choice.feedback, { clipKey: fbKey, queue: true });
+  const verdictKey = game.verdict;
+  const feedbackText = choice.feedback;
+  playCueThen(wasSafe ? 'correct' : 'wrong', () => {
+    say(VERDICT[verdictKey], { clipKey: `verdict-${verdictKey}` });
+    say(feedbackText, { clipKey: fbKey, queue: true });
+  }, wasSafe ? 220 : 170);
   queueNextCue = false;
   paintArt({ result: !wasSafe, correct: wasSafe });
   choiceGrid.querySelectorAll('.choice-button').forEach((button) => {
@@ -527,9 +549,10 @@ function cueCurrentSituation() {
   const cueKey = `${activeLesson.id}:${game.sceneIndex}`;
   if (cueKey === lastCueKey) return;
   lastCueKey = cueKey;
-  playCue('start');
-  speakSituation(scene, { queue: queueNextCue });
+  const queued = queueNextCue;
   queueNextCue = false;
+  if (!queued) stopSpeaking();
+  playCueThen('start', () => speakSituation(scene, { queue: queued }), 140);
 }
 
 function updateSoundLabel() {
@@ -541,9 +564,14 @@ function updateSoundLabel() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker.register('./sw.js').catch(() => { /* bỏ qua nếu môi trường không hỗ trợ */ });
-  });
+  };
+  if (document.readyState === 'complete') {
+    register();
+  } else {
+    window.addEventListener('load', register, { once: true });
+  }
 }
 
 async function cacheAllAudio(button) {
@@ -607,8 +635,8 @@ $('#restartButton').addEventListener('click', () => {
   startLesson(activeLesson.id);
 });
 $('#speakSceneButton').addEventListener('click', () => {
-  playCue('start');
-  speakSituation(lastScene, { queue: false });
+  stopSpeaking();
+  playCueThen('start', () => speakSituation(lastScene, { queue: false }), 140);
 });
 $('#soundToggle').addEventListener('click', () => {
   audio.toggle();

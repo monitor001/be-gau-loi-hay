@@ -1,4 +1,4 @@
-// Manifest file âm thanh tiếng Việt sinh bằng Piper (chạy local, offline).
+// Manifest file âm thanh tiếng Việt sinh bằng VieNeu-TTS (chạy local, offline).
 // Tự động tạo bởi scripts/tts_generate.py — không chỉnh tay.
 // Khóa tình huống: <situationId> · Lựa chọn: <situationId>__ans-<id> · Phản hồi: <situationId>__fb-<id>
 export const AUDIO_CLIPS = Object.freeze({

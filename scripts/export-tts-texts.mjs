@@ -1,4 +1,4 @@
-/** Xuất toàn bộ câu đọc tiếng Việt từ curriculum ra .tmp-audio/tts-texts.json cho Piper TTS. */
+/** Xuất toàn bộ câu đọc tiếng Việt từ curriculum ra .tmp-audio/tts-texts.json cho VieNeu-TTS. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,8 +33,9 @@ for (const mod of MODULES) {
   for (const lesson of mod.lessons) {
     for (const scene of lesson.situations) {
       const ctx = scene.context ? `Tình huống: ${scene.context}. ` : '';
-      const prompt = (scene.prompt ?? '').replace(/[.\s]+$/, '');
-      pushItem(scene.id, `${ctx}${prompt}.`);
+      const rawPrompt = (scene.prompt ?? '').trim();
+      const prompt = /[.!?…]$/.test(rawPrompt) ? rawPrompt : `${rawPrompt}.`;
+      pushItem(scene.id, `${ctx}${prompt}`);
 
       for (const choice of scene.choices) {
         pushItem(`${scene.id}__ans-${choice.id}`, choice.text);

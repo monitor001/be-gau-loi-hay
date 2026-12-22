@@ -2,11 +2,27 @@
 export function createAudioController() {
   let muted = false;
   let ctx = null;
+  const pendingTimers = new Set();
 
   function ensureCtx() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
+  }
+
+  function cancel() {
+    for (const id of pendingTimers) {
+      clearTimeout(id);
+    }
+    pendingTimers.clear();
+  }
+
+  function scheduleTone(delayMs, freq, duration, type = 'sine', gain = 0.08) {
+    const id = setTimeout(() => {
+      pendingTimers.delete(id);
+      tone(freq, duration, type, gain);
+    }, delayMs);
+    pendingTimers.add(id);
   }
 
   function tone(freq, duration, type = 'sine', gain = 0.08) {
@@ -30,13 +46,23 @@ export function createAudioController() {
 
   return {
     isMuted: () => muted,
-    setMuted(value) { muted = Boolean(value); },
-    toggle() { muted = !muted; return muted; },
+    setMuted(value) {
+      muted = Boolean(value);
+      if (muted) cancel();
+    },
+    toggle() {
+      muted = !muted;
+      if (muted) cancel();
+      return muted;
+    },
+    cancel,
     play(kind) {
+      cancel();
+      if (muted) return;
       if (kind === 'start') tone(440, 0.12);
-      else if (kind === 'correct') { tone(523, 0.1); setTimeout(() => tone(659, 0.12), 80); }
+      else if (kind === 'correct') { tone(523, 0.1); scheduleTone(80, 659, 0.12); }
       else if (kind === 'wrong') tone(220, 0.15, 'triangle', 0.06);
-      else if (kind === 'finish') { tone(523, 0.1); setTimeout(() => tone(659, 0.1), 90); setTimeout(() => tone(784, 0.16), 180); }
+      else if (kind === 'finish') { tone(523, 0.1); scheduleTone(90, 659, 0.1); scheduleTone(180, 784, 0.16); }
     },
   };
 }

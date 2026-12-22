@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,29 @@ function rmrf(dir) {
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 }
 
+function computeShellVersion() {
+  const hash = crypto.createHash('sha256');
+  const walk = (target) => {
+    if (!fs.existsSync(target)) return;
+    const stat = fs.statSync(target);
+    if (stat.isDirectory()) {
+      for (const name of fs.readdirSync(target).sort()) {
+        walk(path.join(target, name));
+      }
+      return;
+    }
+    hash.update(path.relative(appDir, target));
+    hash.update(fs.readFileSync(target));
+  };
+  for (const rel of ['index.html', 'styles.css', 'manifest.webmanifest', 'sw.js', 'src', 'content']) {
+    walk(path.join(appDir, rel));
+  }
+  return hash.digest('hex').slice(0, 8);
+}
+
+const buildTag = computeShellVersion();
+const cacheName = `be-gau-loi-hay-v4-${buildTag}`;
+
 function copyAndRewrite(src, dest) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
@@ -24,7 +48,14 @@ function copyAndRewrite(src, dest) {
   }
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   if (src.endsWith('.mjs') || src.endsWith('index.html') || src.endsWith('sw.js')) {
-    const content = fs.readFileSync(src, 'utf8').replace(/\.mjs(['"`])/g, '.js$1');
+    let content = fs.readFileSync(src, 'utf8')
+      .replace(/\.mjs(['"`])/g, '.js$1')
+      .replace(/be-gau-loi-hay-v4/g, cacheName);
+    if (src.endsWith('index.html')) {
+      content = content
+        .replace('./styles.css"', `./styles.css?v=${buildTag}"`)
+        .replace('./src/ui.js"', `./src/ui.js?v=${buildTag}"`);
+    }
     fs.writeFileSync(dest, content, 'utf8');
   } else {
     fs.copyFileSync(src, dest);
@@ -52,4 +83,4 @@ for (const clipPath of uniqueClips) {
   copiedClips += 1;
 }
 
-console.log(`www/ ready (${copiedClips} audio clips bundled, .mjs -> .js rewritten for universal Web/APK MIME compatibility)`);
+console.log(`www/ ready (${copiedClips} audio clips bundled, cache=${cacheName}, .mjs -> .js rewritten for universal Web/APK MIME compatibility)`);
