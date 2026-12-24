@@ -562,6 +562,106 @@ function updateSoundLabel() {
   $('.sound-icon').textContent = muted ? '🔇' : '🔊';
 }
 
+function attachHorizontalSwipe(element, onSwipe) {
+  if (!element) return;
+  let drag = null;
+  const blocked = (target) => Boolean(target && target.closest
+    && target.closest('button, a, input, select, textarea, label, [role="button"]'));
+
+  element.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (blocked(e.target)) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), axis: null };
+    try { element.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  });
+
+  element.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) drag.axis = 'x';
+      else if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) drag.axis = 'y';
+    }
+  });
+
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    const elapsed = Date.now() - drag.t;
+    const horizontal = drag.axis === 'x' || (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2);
+    const threshold = Math.min(90, Math.max(42, element.clientWidth * 0.14));
+    const isSwipe = horizontal && Math.abs(dx) >= threshold && elapsed < 900;
+    drag = null;
+    try { element.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (isSwipe) onSwipe(dx < 0 ? 1 : -1);
+  };
+
+  element.addEventListener('pointerup', endDrag);
+  element.addEventListener('pointercancel', (e) => {
+    if (drag && e.pointerId === drag.id) drag = null;
+  });
+}
+
+function goToNextScene() {
+  const next = $('#nextSceneButton');
+  if (next && next.getClientRects().length > 0 && !next.disabled) {
+    next.click();
+    return true;
+  }
+  return false;
+}
+
+function rewindScene() {
+  if (!game || game.completed || game.sceneIndex <= 0) return;
+  stopSpeaking();
+  pendingChoice = null;
+  const prevIndex = game.sceneIndex - 1;
+  game = {
+    ...game,
+    sceneIndex: prevIndex,
+    stars: prevIndex,
+    awaitingNext: false,
+    verdict: null,
+    feedback: 'Chọn cách giúp Bé Gấu nhé!',
+    feedbackKind: 'hint',
+  };
+  queueNextCue = false;
+  renderGame();
+}
+
+function goToAdjacentLesson(delta) {
+  if (!activeModule || !activeLesson) return;
+  const index = activeModule.lessons.findIndex((lesson) => lesson.id === activeLesson.id);
+  const target = activeModule.lessons[index + delta];
+  if (target) startLesson(target.id);
+}
+
+function handleLessonKeydown(e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const target = e.target;
+  if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  const gameVisible = $('#gamePanel').getClientRects().length > 0;
+  const finishVisible = $('#finishPanel').getClientRects().length > 0;
+  if (gameVisible) {
+    e.preventDefault();
+    if (e.key === 'ArrowRight') goToNextScene();
+    else rewindScene();
+  } else if (finishVisible) {
+    e.preventDefault();
+    goToAdjacentLesson(e.key === 'ArrowRight' ? 1 : -1);
+  }
+}
+
+function setupLessonSwipe() {
+  attachHorizontalSwipe(document.querySelector('.scene-card'), (direction) => {
+    if (direction > 0) goToNextScene();
+    else rewindScene();
+  });
+  attachHorizontalSwipe($('#finishPanel'), (direction) => goToAdjacentLesson(direction));
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const register = () => {
@@ -643,6 +743,9 @@ $('#soundToggle').addEventListener('click', () => {
   if (audio.isMuted()) stopSpeaking();
   updateSoundLabel();
 });
+
+setupLessonSwipe();
+window.addEventListener('keydown', handleLessonKeydown);
 
 document.querySelector('.brand')?.addEventListener('click', (event) => {
   event.preventDefault();

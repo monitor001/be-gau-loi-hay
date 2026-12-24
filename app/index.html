@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
+  <script>if (window.self !== window.top) document.documentElement.classList.add('is-embedded');</script>
   <script id="sieu-app-audio-rate-sync">(function(){var K='sieu-app-audio-rate',S='sieu-app-hoc-tap-settings-v1';function getRate(){try{var r=Number(localStorage.getItem(K));if(r>=0.5&&r<=1.8)return r;var o=JSON.parse(localStorage.getItem(S)||'null');var r2=Number(o&&o.audioRate);if(r2>=0.5&&r2<=1.8)return r2;}catch(e){}return 1;}var cur=getRate();window.__sieuAppAudioRate=cur;function skipUrl(u){return /instruments\/|\/beat\/|\/sfx\/|lullaby|music-box/i.test(String(u||''));}var OP=window.HTMLMediaElement&&HTMLMediaElement.prototype.play;if(OP){HTMLMediaElement.prototype.play=function(){try{var src=this.currentSrc||this.src||'';if(!skipUrl(src)){var r=getRate();if('preservesPitch'in this)this.preservesPitch=true;this.defaultPlaybackRate=r;this.playbackRate=r;}}catch(e){}return OP.apply(this,arguments);};}if(window.SpeechSynthesis&&SpeechSynthesis.prototype.speak){var OS=SpeechSynthesis.prototype.speak;SpeechSynthesis.prototype.speak=function(u){try{if(u&&typeof u==='object'){u.rate=getRate();}}catch(e){}return OS.apply(this,arguments);};}window.addEventListener('message',function(ev){if(ev&&ev.data&&ev.data.type==='sieu-app-audio-rate'){var r=Number(ev.data.rate);if(r>=0.5&&r<=1.8){cur=r;window.__sieuAppAudioRate=r;try{localStorage.setItem(K,String(r));}catch(e){}}}});window.addEventListener('storage',function(ev){if(!ev||ev.key===K||ev.key===S){cur=getRate();window.__sieuAppAudioRate=cur;}});})();</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -43,6 +44,13 @@
         <p class="eyebrow">KỸ NĂNG SỐNG · LỜI HAY · CẢM XÚC</p>
         <h1 id="coverTitle" tabindex="-1">Cùng Bé Gấu<br /><span>học lời hay<br />mỗi ngày!</span></h1>
         <p id="coverIntro" class="welcome-text">Chờ lượt, xin phép, gọi tên cảm xúc, giữ nhà gọn gàng — mỗi bài một thói quen tốt. Bé Gấu luôn đồng hành cùng người lớn.</p>
+        <div class="cover-actions">
+          <button id="startCourseButton" class="button button-primary" type="button">Bắt đầu học <span aria-hidden="true">→</span></button>
+          <button id="offlineCacheButton" class="offline-cache-btn" type="button">
+            <span aria-hidden="true">📥</span> Tải âm thanh để học offline
+          </button>
+        </div>
+        <p id="offlineCacheStatus" class="offline-status" role="status" aria-live="polite"></p>
         <ul class="cover-facts" aria-label="Tóm tắt khóa học">
           <li><strong id="coverFactsModules">4</strong><span>module</span></li>
           <li><strong id="coverFactsLessons">15</strong><span>bài học</span></li>
@@ -58,13 +66,6 @@
         </div>
         <p class="cover-safety"><span aria-hidden="true">🔊</span><span>Giọng đọc <strong>tiếng Việt offline</strong> rõ ràng, êm dịu — chạm nút loa để nghe lại bất cứ lúc nào.</span></p>
         <p class="cover-safety"><span aria-hidden="true">🛡️</span><span>Trò chơi bổ trợ rèn kỹ năng cùng gia đình — luôn cần người lớn đồng hành; không quảng cáo, không thu dữ liệu cá nhân.</span></p>
-        <div class="cover-actions">
-          <button id="startCourseButton" class="button button-primary" type="button">Bắt đầu học <span aria-hidden="true">→</span></button>
-          <button id="offlineCacheButton" class="offline-cache-btn" type="button">
-            <span aria-hidden="true">📥</span> Tải âm thanh để học offline
-          </button>
-        </div>
-        <p id="offlineCacheStatus" class="offline-status" role="status" aria-live="polite"></p>
       </div>
       <div class="welcome-illustration has-cover-image">
         <img class="welcome-cover-image" src="./assets/art/cover-hero.jpg" alt="Bé Gấu nắm tay mẹ đi học lời hay mỗi ngày" />
@@ -151,6 +152,7 @@
             Tình huống kế tiếp <span aria-hidden="true">→</span>
           </button>
         </div>
+        <p class="scene-swipe-hint">👈 Vuốt ngang để lùi / tiến tình huống 👉</p>
       </div>
       <p class="gentle-reminder"><span aria-hidden="true">🌼</span> Trò chơi luyện lời hay — ngoài đời hãy luôn cùng người lớn. Không thu tên hay dữ liệu cá nhân.</p>
     </section>
@@ -170,6 +172,7 @@
         <button id="returnHubButton" class="button button-primary" type="button">Về danh sách bài <span aria-hidden="true">→</span></button>
         <button id="restartButton" class="button button-quiet" type="button">Học lại bài này <span aria-hidden="true">↻</span></button>
       </div>
+      <p class="finish-swipe-hint">👈 Vuốt ngang để chuyển bài 👉</p>
       <p class="adult-note" id="finishSafetyNote">Ngoài đời, bé luôn cần người lớn đồng hành. Luyện thêm 5–10 phút theo gợi ý phụ huynh nhé.</p>
     </section>
   </main>
