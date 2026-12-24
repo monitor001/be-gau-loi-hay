@@ -1,0 +1,32 @@
+{
+  "name": "Bé Gấu Lời Hay — Kỹ năng sống cho trẻ",
+  "short_name": "Bé Gấu Lời Hay",
+  "description": "4 module, 15 bài học, 75 tình huống kỹ năng sống, lời hay, cảm xúc và thói quen gọn gàng cho trẻ cùng người lớn.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff8e9",
+  "theme_color": "#2e7d32",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
